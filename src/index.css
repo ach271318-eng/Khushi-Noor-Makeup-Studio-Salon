@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --color-mulberry: #4A1F33;
+  --color-mulberry-deep: #351424;
+  --color-blush: #FBF4F1;
+  --color-blush-deep: #F3E7E1;
+  --color-rose: #C98B8B;
+  --color-gold: #A8854E;
+  --color-ink: #22181C;
+  --color-ink-muted: #5B4A51;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+  --font-arabic: "Noto Naskh Arabic", "Manrope", sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FBF4F1;
+    color: #22181C;
+    font-family: var(--font-sans);
+  }
+
+  html[lang="ur"] body {
+    font-family: var(--font-urdu);
+    line-height: 2;
+  }
+
+  html[lang="ar"] body {
+    font-family: var(--font-arabic);
+    line-height: 1.85;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  html[lang="ur"] h1,
+  html[lang="ur"] h2,
+  html[lang="ur"] h3 {
+    font-family: var(--font-urdu);
+  }
+
+  html[lang="ar"] h1,
+  html[lang="ar"] h2,
+  html[lang="ar"] h3 {
+    font-family: var(--font-arabic);
+  }
+}
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-1%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fadeInReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-page-enter {
+  animation: fadeInReveal 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.btn-press {
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.btn-press:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ken-burns,
+  .animate-page-enter {
+    animation: none !important;
+  }
+  .btn-press:active {
+    transform: none;
+  }
+}

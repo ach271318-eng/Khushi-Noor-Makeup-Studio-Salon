@@ -1,0 +1,401 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Security Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'ach271318@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // Validation Blueprints
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['studioName', 'heroTitle', 'address', 'whatsappNumber', 'updatedAt'])
+        && data.keys().hasOnly([
+          'studioName', 'tagline', 'heroTitle', 'heroSubtitle', 'heroMediaUrl',
+          'heroMediaType', 'logoUrl', 'aboutTitle', 'aboutStory', 'address',
+          'plusCode', 'whatsappNumber', 'hairConsultNumber', 'instagramUrl',
+          'hours', 'googleRating', 'googleReviewCount', 'googleRatingPeriod',
+          'copyrightText', 'extraLanguages', 'updatedAt'
+        ])
+        && isBoundedString(data.studioName, 2, 120)
+        && isBoundedString(data.heroTitle, 2, 160)
+        && isBoundedString(data.address, 4, 240)
+        && isBoundedString(data.whatsappNumber, 7, 32)
+        && isOptionalBoundedString(data, 'tagline', 240)
+        && isOptionalBoundedString(data, 'heroSubtitle', 400)
+        && isOptionalBoundedString(data, 'heroMediaUrl', 1000)
+        && (!( 'heroMediaType' in data ) || data.heroMediaType in ['image', 'video'])
+        && isOptionalBoundedString(data, 'logoUrl', 1000)
+        && isOptionalBoundedString(data, 'aboutTitle', 160)
+        && isOptionalBoundedString(data, 'aboutStory', 4000)
+        && isOptionalBoundedString(data, 'plusCode', 32)
+        && isOptionalBoundedString(data, 'hairConsultNumber', 32)
+        && isOptionalBoundedString(data, 'instagramUrl', 240)
+        && isOptionalBoundedString(data, 'hours', 400)
+        && (!( 'googleRating' in data ) || (data.googleRating is number && data.googleRating >= 1 && data.googleRating <= 5))
+        && (!( 'googleReviewCount' in data ) || (data.googleReviewCount is int && data.googleReviewCount >= 0 && data.googleReviewCount <= 100000))
+        && isOptionalBoundedString(data, 'googleRatingPeriod', 64)
+        && isOptionalBoundedString(data, 'copyrightText', 200)
+        && (!( 'extraLanguages' in data ) || (data.extraLanguages is list && data.extraLanguages.size() <= 20))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['title', 'category', 'description', 'visible', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'description', 'priceLabel', 'duration', 'imageUrl', 'visible', 'order', 'updatedAt'])
+        && isBoundedString(data.title, 2, 120)
+        && data.category in ['bridal', 'party', 'hair', 'spa', 'manicure']
+        && isBoundedString(data.description, 4, 1200)
+        && isOptionalBoundedString(data, 'priceLabel', 120)
+        && isOptionalBoundedString(data, 'duration', 64)
+        && isOptionalBoundedString(data, 'imageUrl', 1000)
+        && data.visible is bool
+        && data.order is int && data.order >= 0 && data.order <= 500
+        && data.updatedAt == request.time;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['title', 'category', 'mediaType', 'mediaUrl', 'altText', 'visible', 'order', 'createdAt'])
+        && data.keys().hasOnly(['title', 'category', 'mediaType', 'mediaUrl', 'altText', 'caption', 'visible', 'order', 'createdAt'])
+        && isBoundedString(data.title, 2, 140)
+        && data.category in ['bridal', 'party', 'hair', 'spa', 'manicure', 'studio']
+        && data.mediaType in ['image', 'video']
+        && isBoundedString(data.mediaUrl, 4, 1000)
+        && isBoundedString(data.altText, 4, 240)
+        && isOptionalBoundedString(data, 'caption', 400)
+        && data.visible is bool
+        && data.order is int && data.order >= 0 && data.order <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['authorName', 'rating', 'comment', 'visible', 'createdAt'])
+        && data.keys().hasOnly(['authorName', 'authorUid', 'serviceCategory', 'rating', 'comment', 'source', 'visible', 'createdAt'])
+        && isBoundedString(data.authorName, 2, 100)
+        && isOptionalBoundedString(data, 'authorUid', 128)
+        && isOptionalBoundedString(data, 'serviceCategory', 64)
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && isBoundedString(data.comment, 5, 1000)
+        && isOptionalBoundedString(data, 'source', 64)
+        && data.visible is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPage(data) {
+      return data.keys().hasAll(['slug', 'title', 'menuLabel', 'showInMenu', 'menuOrder', 'visible', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'title', 'menuLabel', 'content', 'isSystem', 'showInMenu', 'menuOrder', 'visible', 'updatedAt'])
+        && isBoundedString(data.slug, 1, 80) && data.slug.matches('^[a-z0-9-]+$')
+        && isBoundedString(data.title, 1, 140)
+        && isBoundedString(data.menuLabel, 1, 40)
+        && isOptionalBoundedString(data, 'content', 12000)
+        && (!( 'isSystem' in data ) || data.isSystem is bool)
+        && data.showInMenu is bool
+        && data.menuOrder is int && data.menuOrder >= 0 && data.menuOrder <= 500
+        && data.visible is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'phone', 'role', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isBoundedString(data.fullName, 2, 120)
+        && isBoundedString(data.email, 5, 180)
+        && isOptionalBoundedString(data, 'phone', 32)
+        && data.role in ['client', 'admin']
+        && isOptionalBoundedString(data, 'preferredLanguage', 20)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'phone', 'service', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'phone', 'service', 'preferredDate', 'message', 'status', 'createdAt'])
+        && isBoundedString(data.name, 2, 120)
+        && isBoundedString(data.phone, 7, 32)
+        && isBoundedString(data['service'], 2, 120)
+        && isOptionalBoundedString(data, 'preferredDate', 32)
+        && isBoundedString(data.message, 2, 2000)
+        && data.status in ['new', 'contacted', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['userId', 'clientName', 'clientEmail', 'clientPhone', 'serviceTitle', 'preferredDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'clientName', 'clientEmail', 'clientPhone',
+          'serviceId', 'serviceTitle', 'preferredDate', 'preferredTime',
+          'notes', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && isBoundedString(data.clientName, 2, 120)
+        && isBoundedString(data.clientEmail, 5, 180)
+        && isBoundedString(data.clientPhone, 7, 32)
+        && isOptionalBoundedString(data, 'serviceId', 128)
+        && isBoundedString(data.serviceTitle, 2, 140)
+        && isBoundedString(data.preferredDate, 4, 32)
+        && isOptionalBoundedString(data, 'preferredTime', 32)
+        && isOptionalBoundedString(data, 'notes', 1500)
+        && data.status in ['pending', 'confirmed', 'done', 'cancelled']
+        && isOptionalBoundedString(data, 'adminNotes', 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'addedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'addedAt'])
+        && isValidId(data.uid)
+        && isBoundedString(data.email, 5, 180)
+        && data.addedAt == request.time;
+    }
+
+    function isValidAdminTotp(data) {
+      return data.keys().hasAll(['uid', 'secret', 'enabled', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'secret', 'enabled', 'updatedAt'])
+        && isValidId(data.uid)
+        && isBoundedString(data.secret, 16, 128)
+        && data.enabled is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidRecycleBin(data) {
+      return data.keys().hasAll(['sourceCollection', 'originalId', 'label', 'payload', 'deletedBy', 'deletedAt'])
+        && data.keys().hasOnly(['sourceCollection', 'originalId', 'label', 'payload', 'deletedBy', 'deletedAt'])
+        && isBoundedString(data.sourceCollection, 2, 64)
+        && isValidId(data.originalId)
+        && isBoundedString(data.label, 1, 200)
+        && data.payload is map
+        && isBoundedString(data.deletedBy, 3, 180)
+        && data.deletedAt == request.time;
+    }
+
+    function isValidAdminLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'target', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'target', 'createdAt'])
+        && isValidId(data.actorUid)
+        && isBoundedString(data.actorEmail, 3, 180)
+        && isBoundedString(data.action, 2, 120)
+        && isBoundedString(data.target, 1, 200)
+        && data.createdAt == request.time;
+    }
+
+    function isValidBackup(data) {
+      return data.keys().hasAll(['dateKey', 'createdBy', 'counts', 'snapshotJson', 'createdAt'])
+        && data.keys().hasOnly(['dateKey', 'createdBy', 'counts', 'snapshotJson', 'createdAt'])
+        && isBoundedString(data.dateKey, 8, 20)
+        && isBoundedString(data.createdBy, 3, 180)
+        && data.counts is map
+        && isBoundedString(data.snapshotJson, 2, 800000)
+        && data.createdAt == request.time;
+    }
+
+    // Healthcheck connection document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Public Studio Settings (No PII)
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId) && isAdmin() && isValidSiteSettings(incoming());
+      allow update: if isValidId(settingId) && isAdmin() && isValidSiteSettings(incoming());
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Salon Services
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (existing().visible == true || isAdmin());
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if isValidId(serviceId) && isAdmin() && isValidService(incoming());
+      allow update: if isValidId(serviceId) && isAdmin() && isValidService(incoming());
+      allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    // Gallery Photos & Videos
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId) && (existing().visible == true || isAdmin());
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if isValidId(itemId) && isAdmin() && isValidGalleryItem(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(itemId) && isAdmin() && isValidGalleryItem(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Client Reviews
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().visible == true || isAdmin() || (isSignedIn() && existing().authorUid == request.auth.uid));
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if isValidId(reviewId) && isValidReview(incoming()) && incoming().createdAt == request.time && (
+        isAdmin() ||
+        (isEmailVerified() && incoming().authorUid == request.auth.uid && incoming().visible == false)
+      );
+      allow update: if isValidId(reviewId) && isAdmin() && isValidReview(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // CMS Pages & Navigation Menu
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId) && (existing().visible == true || isAdmin());
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if isValidId(pageId) && isAdmin() && isValidPage(incoming());
+      allow update: if isValidId(pageId) && isAdmin() && isValidPage(incoming());
+      allow delete: if isValidId(pageId) && isAdmin();
+    }
+
+    // Private Client Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'client'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'preferredLanguage', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Public Inquiries (Write-only for visitors, Read/Manage only for Admin)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(inquiryId)
+        && isAdmin()
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // Client Bookings (Verified Email Users Only)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(bookingId)
+        && isEmailVerified()
+        && isValidBooking(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(bookingId)
+        && isSignedIn()
+        && isValidBooking(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            isEmailVerified()
+            && existing().userId == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // Admin Allowlist
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidAdminRecord(incoming());
+      allow update: if isValidId(userId) && isAdmin() && isValidAdminRecord(incoming());
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admin 2FA TOTP Secret (Strict Self-Admin Only)
+    match /admin_totp/{userId} {
+      allow get: if isValidId(userId) && isAdmin() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isValidId(userId) && isAdmin() && request.auth.uid == userId && isValidAdminTotp(incoming()) && incoming().uid == request.auth.uid;
+      allow update: if isValidId(userId) && isAdmin() && request.auth.uid == userId && isValidAdminTotp(incoming()) && incoming().uid == existing().uid;
+      allow delete: if isValidId(userId) && isAdmin() && request.auth.uid == userId;
+    }
+
+    // Recycle Bin (Admin Only)
+    match /recycle_bin/{binId} {
+      allow get: if isValidId(binId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(binId) && isAdmin() && isValidRecycleBin(incoming());
+      allow update: if false;
+      allow delete: if isValidId(binId) && isAdmin();
+    }
+
+    // Immutable Admin Activity Logs
+    match /admin_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAdminLog(incoming()) && incoming().actorUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Daily Automatic Backups
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(backupId) && isAdmin() && isValidBackup(incoming());
+      allow update: if false;
+      allow delete: if isValidId(backupId) && isAdmin();
+    }
+  }
+}

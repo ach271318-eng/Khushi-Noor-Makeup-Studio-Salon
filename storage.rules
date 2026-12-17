@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'ach271318@gmail.com';
+    }
+
+    // Studio media uploads (admin-only write with strict MIME & file size limits)
+    match /studio/{folder}/{fileName} {
+      allow read: if folder in ['gallery', 'hero', 'services', 'branding'];
+      allow write: if isAdmin()
+        && folder in ['gallery', 'hero', 'services', 'branding']
+        && fileName.size() <= 128
+        && (
+          (request.resource.contentType.matches('image/(jpeg|png|webp)') && request.resource.size <= 5 * 1024 * 1024) ||
+          (request.resource.contentType.matches('video/(mp4|webm)') && request.resource.size <= 25 * 1024 * 1024)
+        );
+    }
+  }
+}

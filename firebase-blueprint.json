@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public studio configuration, editorial text, hours, contact details, and rating summary.",
+      "type": "object",
+      "properties": {
+        "studioName": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "heroTitle": { "type": "string", "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "maxLength": 400 },
+        "heroMediaUrl": { "type": "string", "maxLength": 1000 },
+        "heroMediaType": { "type": "string", "enum": ["image", "video"] },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "aboutTitle": { "type": "string", "maxLength": 160 },
+        "aboutStory": { "type": "string", "maxLength": 4000 },
+        "address": { "type": "string", "maxLength": 240 },
+        "plusCode": { "type": "string", "maxLength": 32 },
+        "whatsappNumber": { "type": "string", "maxLength": 32 },
+        "hairConsultNumber": { "type": "string", "maxLength": 32 },
+        "instagramUrl": { "type": "string", "maxLength": 240 },
+        "hours": { "type": "string", "maxLength": 400 },
+        "googleRating": { "type": "number" },
+        "googleReviewCount": { "type": "integer" },
+        "googleRatingPeriod": { "type": "string", "maxLength": 64 },
+        "copyrightText": { "type": "string", "maxLength": 200 },
+        "extraLanguages": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studioName", "heroTitle", "address", "whatsappNumber", "updatedAt"]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Studio service offered by Khushi Noor Makeup Studio & Salon.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["bridal", "party", "hair", "spa", "manicure"] },
+        "description": { "type": "string", "maxLength": 1200 },
+        "priceLabel": { "type": "string", "maxLength": 120 },
+        "duration": { "type": "string", "maxLength": 64 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "visible": { "type": "boolean" },
+        "order": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "description", "visible", "order", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Lookbook photograph or salon video.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["bridal", "party", "hair", "spa", "manicure", "studio"] },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "altText": { "type": "string", "maxLength": 240 },
+        "caption": { "type": "string", "maxLength": 400 },
+        "visible": { "type": "boolean" },
+        "order": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "mediaType", "mediaUrl", "altText", "visible", "order", "createdAt"]
+    },
+    "ReviewItem": {
+      "title": "ReviewItem",
+      "description": "Verified client review.",
+      "type": "object",
+      "properties": {
+        "authorName": { "type": "string", "maxLength": 100 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "serviceCategory": { "type": "string", "maxLength": 64 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "source": { "type": "string", "maxLength": 64 },
+        "visible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorName", "rating", "comment", "visible", "createdAt"]
+    },
+    "CustomPage": {
+      "title": "CustomPage",
+      "description": "CMS-managed page and navigation menu item.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "menuLabel": { "type": "string", "maxLength": 40 },
+        "content": { "type": "string", "maxLength": 12000 },
+        "isSystem": { "type": "boolean" },
+        "showInMenu": { "type": "boolean" },
+        "menuOrder": { "type": "integer" },
+        "visible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "menuLabel", "showInMenu", "menuOrder", "visible", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered client account profile (PII protected).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["client", "admin"] },
+        "preferredLanguage": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Public studio inquiry submission.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "service": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "preferredDate": { "type": "string", "maxLength": 32 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "service", "message", "status", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Authenticated client appointment booking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 180 },
+        "clientPhone": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "serviceTitle": { "type": "string", "maxLength": 140 },
+        "preferredDate": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "preferredTime": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "done", "cancelled"] },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "clientName", "clientEmail", "clientPhone", "serviceTitle", "preferredDate", "status", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized studio administrator allowlist entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 180 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "addedAt"]
+    },
+    "AdminTotp": {
+      "title": "AdminTotp",
+      "description": "Two-factor TOTP authenticator secret for an admin account.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "secret": { "type": "string", "maxLength": 128 },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "secret", "enabled", "updatedAt"]
+    },
+    "RecycleBinItem": {
+      "title": "RecycleBinItem",
+      "description": "Soft-deleted record stored prior to permanent deletion.",
+      "type": "object",
+      "properties": {
+        "sourceCollection": { "type": "string", "maxLength": 64 },
+        "originalId": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "maxLength": 200 },
+        "payload": { "type": "object" },
+        "deletedBy": { "type": "string", "maxLength": 180 },
+        "deletedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sourceCollection", "originalId", "label", "payload", "deletedBy", "deletedAt"]
+    },
+    "AdminActivityLog": {
+      "title": "AdminActivityLog",
+      "description": "Immutable admin audit log entry.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 180 },
+        "action": { "type": "string", "maxLength": 120 },
+        "target": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "target", "createdAt"]
+    },
+    "BackupSnapshot": {
+      "title": "BackupSnapshot",
+      "description": "Automated or manual daily database snapshot metadata and summary.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "maxLength": 20 },
+        "createdBy": { "type": "string", "maxLength": 180 },
+        "counts": { "type": "object" },
+        "snapshotJson": { "type": "string", "maxLength": 800000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "createdBy", "counts", "snapshotJson", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public studio metadata and copy."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Salon services catalog."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Gallery photographs and videos."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ReviewItem" },
+      "description": "Client reviews."
+    },
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/CustomPage" },
+      "description": "Dynamic pages and navigation menu."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private client profiles."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Public inquiry submissions."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Authenticated client service bookings."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized admin UIDs."
+    },
+    "/admin_totp/{userId}": {
+      "schema": { "$ref": "#/entities/AdminTotp" },
+      "description": "Admin TOTP 2FA secrets."
+    },
+    "/recycle_bin/{binId}": {
+      "schema": { "$ref": "#/entities/RecycleBinItem" },
+      "description": "Soft-deleted items awaiting restore or permanent purge."
+    },
+    "/admin_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminActivityLog" },
+      "description": "Immutable audit trail of admin actions."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupSnapshot" },
+      "description": "Daily automatic database backups."
+    }
+  }
+}
